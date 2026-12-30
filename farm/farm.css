@@ -65,6 +65,7 @@ svg text{font-family:var(--f-num)}
 .bars{display:grid;gap:6px}
 .barrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center}
 .barrow .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow .lbl small{color:var(--muted);font-size:.8rem}
 .barrow .track{height:12px;background:var(--paper);border-radius:3px;overflow:hidden}
 .barrow .fill{height:100%;background:var(--green);border-radius:3px}
 .barrow .fill.h{background:var(--haldi)}
