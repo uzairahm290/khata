@@ -251,3 +251,11 @@ table.per td.r{white-space:nowrap}
 /* animals tab summary */
 #aniStats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:720px){ #aniStats{grid-template-columns:repeat(2,minmax(0,1fr))} #aniStats .wide{grid-column:1/-1} }
+
+/* sales tab */
+#saleStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.newani{display:grid;gap:16px;border-inline-start:3px solid var(--green);padding-inline-start:14px}
+.aprice .gain{color:var(--green);font-weight:400}
+.aprice .loss{color:var(--danger);font-weight:400}
+@media (max-width:720px){ #saleStats{grid-template-columns:repeat(2,minmax(0,1fr))} #saleStats .wide{grid-column:1/-1} }
+.aprice .bit{display:inline-block;white-space:nowrap}

@@ -171,3 +171,9 @@ create policy "members add farm photos" on storage.objects for insert to authent
   with check (bucket_id = 'farm-photos' and (select public.is_member()));
 create policy "members delete farm photos" on storage.objects for delete to authenticated
   using (bucket_id = 'farm-photos' and (select public.is_member()));
+
+-- ---------------------------------------------------------------
+-- Migration: farm_animal_sale_details  (sales tab: when it was sold and to whom)
+alter table public.farm_animal
+  add column if not exists sold_on date,
+  add column if not exists buyer text;

@@ -70,6 +70,7 @@
       <button role="tab" aria-selected="true" data-tab="dash">ڈیش بورڈ</button>
       <button role="tab" aria-selected="false" data-tab="exp">خرچہ درج کریں</button>
       <button role="tab" aria-selected="false" data-tab="ani">جانور</button>
+      <button role="tab" aria-selected="false" data-tab="sale">فروخت</button>
     </nav>
 
     <section class="panel" id="p-dash">
@@ -176,6 +177,48 @@
       <div class="box">
         <h3>سارے جانور</h3>
         <div class="alist" id="aniList"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="p-sale" hidden>
+      <div class="stats" id="saleStats"></div>
+      <div class="box">
+        <h3>نئی فروخت</h3>
+        <form class="entry" id="saleForm" autocomplete="off">
+          <label class="f">کون سا جانور بیچا
+            <select id="sAnimal"></select>
+          </label>
+          <div class="newani" id="sNew" hidden>
+            <div class="f">قسم
+              <div class="chips" id="sKinds"></div>
+            </div>
+            <div class="row">
+              <label class="f">نام یا نشانی
+                <input id="sName" type="text" placeholder="مثلاً کالی، کان پر نشان">
+              </label>
+              <label class="f">خریدنے کی قیمت (اختیاری)
+                <input class="big" id="sBuy" type="number" inputmode="numeric" min="0" step="1" placeholder="0">
+              </label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="f">کتنے کا بیچا (روپے)
+              <input class="big" id="sPrice" type="number" inputmode="numeric" min="1" step="1" placeholder="0" required>
+            </label>
+            <label class="f">کب بیچا
+              <input id="sDate" type="date" required>
+            </label>
+          </div>
+          <label class="f">کس کو بیچا (اختیاری)
+            <input id="sBuyer" type="text" placeholder="خریدار کا نام">
+          </label>
+          <button class="primary" id="sSave" type="submit">فروخت محفوظ کریں</button>
+        </form>
+      </div>
+      <div class="box">
+        <h3>بیچے ہوئے جانور</h3>
+        <p class="hint">بچت یعنی فروخت کی رقم میں سے خرید اور اس جانور کا اپنا خرچہ نکال کر۔ مشترکہ چارہ اس میں شامل نہیں۔</p>
+        <div class="alist" id="saleList"></div>
       </div>
     </section>
   </div>

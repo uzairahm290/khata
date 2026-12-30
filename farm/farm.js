@@ -40,13 +40,14 @@
   // ---------- tabs ----------
   $$("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
     $$("nav.tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
-    ["dash", "exp", "ani"].forEach((k) => ($("#p-" + k).hidden = k !== b.dataset.tab));
+    ["dash", "exp", "ani", "sale"].forEach((k) => ($("#p-" + k).hidden = k !== b.dataset.tab));
   }));
 
   // ---------- static bits ----------
   $("#eCats").innerHTML = Object.entries(CATS).map(([k, v], i) => `<label><input type="radio" name="ecat" id="ecat-${k}" value="${k}" ${i === 0 ? "checked" : ""}><span>${v}</span></label>`).join("");
   $("#aKinds").innerHTML = Object.entries(KINDS).map(([k, v], i) => `<label><input type="radio" name="akind" id="akind-${k}" value="${k}" ${i === 0 ? "checked" : ""}><span>${v.one}</span></label>`).join("");
-  function resetDates() { $("#eDate").value = todayStr(); $("#aDate").value = todayStr(); $("#todayLbl").innerHTML = "آج: " + urduDate(todayStr()); }
+  $("#sKinds").innerHTML = Object.entries(KINDS).map(([k, v], i) => `<label><input type="radio" name="skind" id="skind-${k}" value="${k}" ${i === 0 ? "checked" : ""}><span>${v.one}</span></label>`).join("");
+  function resetDates() { $("#sDate").value = $("#sDate").max = todayStr(); $("#eDate").value = todayStr(); $("#aDate").value = todayStr(); $("#todayLbl").innerHTML = "آج: " + urduDate(todayStr()); }
 
   // ---------- calculations ----------
   const activeAnimals = () => animals.filter((a) => a.status === "active");
@@ -167,7 +168,7 @@
       </div>`;
     }).join("");
     $$("[data-edit]").forEach((b) => b.addEventListener("click", () => { const id = Number(b.dataset.edit); editId = editId === id ? null : id; renderAniList(); }));
-    $$("[data-zoom]").forEach((b) => b.addEventListener("click", () => zoom(Number(b.dataset.zoom))));
+    $$("#aniList [data-zoom]").forEach((b) => b.addEventListener("click", () => zoom(Number(b.dataset.zoom))));
     if (editId != null) wireEdit();
   }
   function editPanel(a) {
@@ -211,6 +212,8 @@
       const patch = {
         buy_price: priceOrNull($("#edBuy").value),
         sale_price: status === "sold" ? priceOrNull($("#edSale").value) : null,
+        sold_on: status === "sold" ? a.soldOn || todayStr() : null,
+        buyer: status === "sold" ? a.buyer : null,
         status, note: $("#edNote").value.trim() || null,
       };
       const file = $("#edPhoto").files[0];
@@ -248,7 +251,62 @@
       <div class="stat main"><div class="k">اب تک کا کل خرچہ</div><div class="v">${money(exp)}</div><div class="calc">شروع سے آج تک</div></div>
       <div class="stat wide"><div class="k">کل لاگت (خرید + خرچہ)</div><div class="v">${money(buy + exp)}</div></div>`;
   }
-  function renderAll() { renderHerd(); renderDash(); renderWorth(); renderExpForm(); renderExpList(); renderAniStats(); renderAniList(); }
+  function renderAll() { renderHerd(); renderDash(); renderWorth(); renderExpForm(); renderExpList(); renderAniStats(); renderAniList(); renderSale(); }
+
+  // ---------- sales ----------
+  const OTHER = "new"; // an animal that was sold without ever being in the khata
+  function renderSale() {
+    const sel = $("#sAnimal"); const cur = sel.value;
+    sel.innerHTML = `<option value="">جانور چنیں</option>` + activeAnimals().map((a) => `<option value="${a.id}">${esc(a.name)} · ${KINDS[a.kind]?.one || ""}</option>`).join("") + `<option value="${OTHER}">کوئی اور (کھاتے میں درج نہیں)</option>`;
+    if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    $("#sNew").hidden = sel.value !== OTHER;
+
+    const own = {}; expenses.filter((e) => e.animalId).forEach((e) => (own[e.animalId] = (own[e.animalId] || 0) + e.amount));
+    const sold = animals.filter((a) => a.status === "sold").sort((a, b) => (b.soldOn || "").localeCompare(a.soldOn || "") || b.id - a.id);
+    const profit = (a) => (a.salePrice == null || a.buyPrice == null ? null : a.salePrice - a.buyPrice - (own[a.id] || 0));
+    const known = sold.map(profit).filter((p) => p != null);
+    const net = known.reduce((s, p) => s + p, 0);
+    const left = sold.length - known.length;
+    $("#saleStats").innerHTML = `
+      <div class="stat"><div class="k">بیچے گئے جانور</div><div class="v"><span class="num">${sold.length}</span></div></div>
+      <div class="stat main"><div class="k">بیچ کر ملا</div><div class="v">${money(sold.reduce((s, a) => s + (a.salePrice || 0), 0))}</div></div>
+      <div class="stat main wide"><div class="k">${net < 0 ? "کل نقصان" : "کل بچت"}</div><div class="v">${money(Math.abs(net))}</div>${left ? `<div class="calc"><span class="num">${left}</span> کی قیمت نہیں لکھی، وہ شامل نہیں</div>` : ""}</div>`;
+    $("#saleList").innerHTML = sold.length ? sold.map((a) => {
+      const p = profit(a);
+      const bits = [
+        `فروخت: ${a.salePrice != null ? money(a.salePrice) : "<em>قیمت نہیں لکھی</em>"}`,
+        `خرید: ${a.buyPrice != null ? money(a.buyPrice) : "<em>قیمت نہیں لکھی</em>"}`,
+        own[a.id] ? `اپنا خرچہ: ${money(own[a.id])}` : "",
+        p == null ? "" : `<b class="${p < 0 ? "loss" : "gain"}">${p < 0 ? "نقصان" : "بچت"}: ${money(Math.abs(p))}</b>`,
+      ].filter(Boolean).map((x) => `<span class="bit">${x}</span>`).join("<i>·</i>");
+      const meta = [a.soldOn ? urduDate(a.soldOn) : "", a.buyer ? "خریدار: " + esc(a.buyer) : ""].filter(Boolean).join(" · ");
+      return `<div class="acard">${thumb(a)}
+        <div class="ainfo"><div class="aname">${esc(a.name)}<span class="kindchip ${a.kind}">${KINDS[a.kind]?.one || ""}</span></div><div class="aprice">${bits}</div><small>${meta}</small></div>
+        <div class="aact"><button class="ghost danger" type="button" data-unsell="${a.id}">فروخت واپس لیں</button></div></div>`;
+    }).join("") : `<div class="empty">ابھی کوئی جانور نہیں بیچا۔</div>`;
+    $$("#saleList [data-zoom]").forEach((b) => b.addEventListener("click", () => zoom(Number(b.dataset.zoom))));
+    $$("[data-unsell]").forEach((b) => armButton(b, async () => {
+      const { error } = await sb.from("farm_animal").update({ status: "active", sale_price: null, sold_on: null, buyer: null }).eq("id", Number(b.dataset.unsell));
+      toast(error ? "واپس نہیں ہو سکا" : "جانور دوبارہ موجود میں آ گیا"); await loadAll();
+    }));
+  }
+  $("#sAnimal").addEventListener("change", () => { $("#sNew").hidden = $("#sAnimal").value !== OTHER; });
+  $("#saleForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const pick = $("#sAnimal").value, price = priceOrNull($("#sPrice").value), name = $("#sName").value.trim();
+    if (!pick) { toast("جانور چنیں"); $("#sAnimal").focus(); return; }
+    if (pick === OTHER && !name) { toast("نام یا نشانی لکھیں"); $("#sName").focus(); return; }
+    if (!price) { toast("فروخت کی رقم لکھیں"); $("#sPrice").focus(); return; }
+    const btn = $("#sSave"); btn.disabled = true;
+    const sale = { status: "sold", sale_price: price, sold_on: $("#sDate").value || todayStr(), buyer: $("#sBuyer").value.trim() || null };
+    const { data, error } = pick === OTHER
+      ? await sb.from("farm_animal").insert({ ...sale, name, kind: document.querySelector("input[name=skind]:checked").value, buy_price: priceOrNull($("#sBuy").value), added_on: sale.sold_on }).select("id")
+      : await sb.from("farm_animal").update(sale).eq("id", Number(pick)).eq("status", "active").select("id");
+    btn.disabled = false;
+    if (error || !data.length) { toast("محفوظ نہیں ہو سکا، دوبارہ کوشش کریں"); if (!error) await loadAll(); return; }
+    ["#sAnimal", "#sPrice", "#sBuyer", "#sName", "#sBuy"].forEach((s) => ($(s).value = ""));
+    toast("فروخت محفوظ ہو گئی"); await loadAll();
+  });
 
   // ---------- photos ----------
   const BUCKET = "farm-photos";
@@ -314,16 +372,16 @@
   // ---------- data ----------
   async function loadAll() {
     const [a, e] = await Promise.all([
-      sb.from("farm_animal").select("id,name,kind,added_on,status,note,buy_price,sale_price,photo_path").order("id"),
+      sb.from("farm_animal").select("id,name,kind,added_on,status,note,buy_price,sale_price,photo_path,sold_on,buyer").order("id"),
       sb.from("farm_expense").select("id,entry_date,amount,category,animal_id,note,created_at").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
     ]);
     if (a.error || e.error) { toast("ڈیٹا نہیں آ سکا، انٹرنیٹ دیکھیں"); return; }
     const numOrNull = (v) => (v == null ? null : Number(v));
-    animals = a.data.map((r) => ({ id: r.id, name: r.name, kind: r.kind, addedOn: r.added_on, status: r.status, note: r.note, buyPrice: numOrNull(r.buy_price), salePrice: numOrNull(r.sale_price), photoPath: r.photo_path }));
+    animals = a.data.map((r) => ({ id: r.id, name: r.name, kind: r.kind, addedOn: r.added_on, status: r.status, note: r.note, buyPrice: numOrNull(r.buy_price), salePrice: numOrNull(r.sale_price), photoPath: r.photo_path, soldOn: r.sold_on, buyer: r.buyer }));
     expenses = e.data.map((r) => ({ id: r.id, date: r.entry_date, amount: Number(r.amount) || 0, cat: r.category, animalId: r.animal_id, note: r.note }));
     renderAll();
     await loadPhotoUrls();
-    renderAniList();
+    renderAniList(); renderSale();
   }
   async function remove(table, id) {
     const { error } = await sb.from(table).delete().eq("id", id);
